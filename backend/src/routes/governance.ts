@@ -16,6 +16,32 @@ router.get('/reports', authMiddleware, async (req: Request, res: Response) => {
   }
 });
 
+// POST create new report
+router.post('/reports', authMiddleware, async (req: Request, res: Response) => {
+  try {
+    const { name, docId, type, status, content } = req.body;
+    if (!name || !docId || !type) {
+      res.status(400).json({ message: 'Name, docId, and type are required' });
+      return;
+    }
+    const report = await prisma.report.create({
+      data: {
+        name,
+        docId,
+        type,
+        status: status || 'DRAFT',
+        content: content || '',
+        scope1: parseFloat((12450.8 + (Math.random() - 0.5) * 500).toFixed(1)),
+        scope2: parseFloat((8920.4 + (Math.random() - 0.5) * 300).toFixed(1)),
+        intensity: parseFloat((0.42 + (Math.random() - 0.5) * 0.05).toFixed(2))
+      }
+    });
+    res.status(201).json(report);
+  } catch (err: any) {
+    res.status(500).json({ message: err.message || 'Failed to create report' });
+  }
+});
+
 // GET report by docId or ID
 router.get('/reports/:id', authMiddleware, async (req: Request, res: Response) => {
   try {
@@ -44,6 +70,7 @@ router.get('/reports/:id', authMiddleware, async (req: Request, res: Response) =
 router.post('/reports/:id/verify', authMiddleware, async (req: any, res: Response) => {
   try {
     const { id } = req.params;
+    const { status: bodyStatus } = req.body;
     const userId = req.user.id; // Map authenticated user id
 
     const report = await prisma.report.findFirst({
@@ -60,25 +87,30 @@ router.post('/reports/:id/verify', authMiddleware, async (req: any, res: Respons
       return;
     }
 
-    // Update status to REVIEW
+    // Update status based on body or default to REVIEW
+    const targetStatus = bodyStatus || 'REVIEW';
     const updated = await prisma.report.update({
       where: { id: report.id },
-      data: { status: 'REVIEW' }
+      data: { status: targetStatus }
     });
 
     // Create a blockchain ledger log for the submission audit event
     const randomHex = Math.floor(Math.random() * 65535).toString(16).toUpperCase();
+    let actionStr = 'submitted';
+    if (targetStatus === 'FINAL') actionStr = 'verified';
+    if (targetStatus === 'DRAFT') actionStr = 'changes requested / rejected';
+
     await prisma.ledgerEntry.create({
       data: {
         userId,
-        title: `Compliance Audit submitted: ${report.name}`,
+        title: `Compliance Audit ${actionStr}: ${report.name}`,
         txnId: `TXN-${randomHex}-AUDIT`,
         category: 'AUDIT',
-        status: 'SUCCESS'
+        status: targetStatus === 'FINAL' ? 'SUCCESS' : targetStatus === 'REVIEW' ? 'INFO' : 'WARNING'
       }
     });
 
-    res.json({ message: 'Report submitted to verification registry successfully.', report: updated });
+    res.json({ message: 'Report status updated in registry successfully.', report: updated });
   } catch (err: any) {
     res.status(500).json({ message: err.message || 'Failed to verify report' });
   }

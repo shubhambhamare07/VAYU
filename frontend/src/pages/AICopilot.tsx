@@ -270,40 +270,53 @@ export default function AICopilot() {
               <h3 className="text-label-md font-label-md text-on-surface-variant uppercase tracking-widest mb-md">Suggested Actions</h3>
               <div className="space-y-sm">
                 <button
-                  onClick={() => triggerSuggested('Analyze the emissions variance for the European manufacturing facilities in Q3 vs Q2, highlighting key drivers for the increase.')}
+                  onClick={() => triggerSuggested('Analyze Kalinganagar emissions')}
                   className="w-full text-left p-md rounded border border-outline-variant bg-surface hover:bg-surface-container transition-colors group cursor-pointer"
                 >
                   <div className="flex items-start gap-sm">
                     <span className="material-symbols-outlined text-primary text-[18px] opacity-70 group-hover:opacity-100 transition-opacity">troubleshoot</span>
                     <div>
-                      <div className="text-body-md font-body-md text-on-surface font-medium">Analyze Emissions Variance</div>
-                      <div className="text-label-sm font-label-sm text-on-surface-variant mt-xs">Compare selected periods</div>
+                      <div className="text-body-md font-body-md text-on-surface font-medium">Analyze Kalinganagar</div>
+                      <div className="text-label-sm font-label-sm text-on-surface-variant mt-xs">Inspect plant anomalies</div>
                     </div>
                   </div>
                 </button>
 
                 <button
-                  onClick={() => triggerSuggested('Generate Q4 Forecast based on current trajectory')}
+                  onClick={() => triggerSuggested('How can we reduce Scope 1 emissions?')}
                   className="w-full text-left p-md rounded border border-outline-variant bg-surface hover:bg-surface-container transition-colors group cursor-pointer"
                 >
                   <div className="flex items-start gap-sm">
                     <span className="material-symbols-outlined text-primary text-[18px] opacity-70 group-hover:opacity-100 transition-opacity">monitoring</span>
                     <div>
-                      <div className="text-body-md font-body-md text-on-surface font-medium">Generate Q4 Forecast</div>
-                      <div className="text-label-sm font-label-sm text-on-surface-variant mt-xs">Based on current trajectory</div>
+                      <div className="text-body-md font-body-md text-on-surface font-medium">Reduce Scope 1</div>
+                      <div className="text-label-sm font-label-sm text-on-surface-variant mt-xs">View mitigation roadmap</div>
                     </div>
                   </div>
                 </button>
 
                 <button
-                  onClick={() => triggerSuggested('Compliance check against standard guidelines')}
+                  onClick={() => triggerSuggested('Simulate 25% hydrogen injection')}
+                  className="w-full text-left p-md rounded border border-outline-variant bg-surface hover:bg-surface-container transition-colors group cursor-pointer"
+                >
+                  <div className="flex items-start gap-sm">
+                    <span className="material-symbols-outlined text-primary text-[18px] opacity-70 group-hover:opacity-100 transition-opacity">science</span>
+                    <div>
+                      <div className="text-body-md font-body-md text-on-surface font-medium">Simulate 25% H2</div>
+                      <div className="text-label-sm font-label-sm text-on-surface-variant mt-xs">Run BF-04 tuyere mix</div>
+                    </div>
+                  </div>
+                </button>
+
+                <button
+                  onClick={() => triggerSuggested('Draft CBAM report')}
                   className="w-full text-left p-md rounded border border-outline-variant bg-surface hover:bg-surface-container transition-colors group cursor-pointer"
                 >
                   <div className="flex items-start gap-sm">
                     <span className="material-symbols-outlined text-primary text-[18px] opacity-70 group-hover:opacity-100 transition-opacity">policy</span>
                     <div>
-                      <div className="text-body-md font-body-md text-on-surface font-medium">Compliance Check</div>
-                      <div className="text-label-sm font-label-sm text-on-surface-variant mt-xs">Verify against carbon rules</div>
+                      <div className="text-body-md font-body-md text-on-surface font-medium">Draft CBAM Report</div>
+                      <div className="text-label-sm font-label-sm text-on-surface-variant mt-xs">Compile EU tariff filing</div>
                     </div>
                   </div>
                 </button>

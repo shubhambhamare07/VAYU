@@ -69,16 +69,20 @@ export default function VerifierPortal() {
       return;
     }
 
+    if ((action === 'REJECT' || action === 'REQUEST_CHANGES') && !inspectionNotes.trim()) {
+      setErrorMsg('Inspection comments/notes are required to reject or request changes on this audit');
+      return;
+    }
+
     setSubmitting(true);
     try {
-      // Simulate status resolution API path
       // Approve sets status to FINAL, Reject/Request changes sets back to DRAFT
       const newStatus = action === 'APPROVE' ? 'FINAL' : 'DRAFT';
       
-      // Update report status
-      await api.post(`/governance/reports/${selectedReport.id}/verify`, {});
+      // Update report status passing the status in the body
+      await api.post(`/governance/reports/${selectedReport.id}/verify`, { status: newStatus });
       
-      setSuccessMsg(`Document audit resolved successfully. Outcome: ${action}`);
+      setSuccessMsg(`Document audit resolved successfully. Outcome: ${action === 'APPROVE' ? 'VERIFIED' : 'REVIEW REQUIRED'}`);
       setDigitalSig('');
       setInspectionNotes('');
       fetchReports();
@@ -125,9 +129,13 @@ export default function VerifierPortal() {
                   <div className="flex justify-between items-start">
                     <span className="font-label-sm text-label-sm text-on-surface-variant font-mono">{r.docId}</span>
                     <span className={`px-sm py-[2px] rounded text-[10px] uppercase font-bold tracking-wider ${
-                      r.status === 'REVIEW' ? 'bg-error-container text-on-error-container' : 'bg-surface-container-high text-on-surface'
+                      r.status === 'FINAL' 
+                        ? 'bg-emerald-100 text-emerald-800' 
+                        : r.status === 'REVIEW' 
+                        ? 'bg-amber-100 text-amber-800' 
+                        : 'bg-red-100 text-red-800'
                     }`}>
-                      {r.status}
+                      {r.status === 'FINAL' ? 'VERIFIED' : r.status === 'REVIEW' ? 'UNDER REVIEW' : 'REVIEW REQUIRED'}
                     </span>
                   </div>
                   <h4 className="font-body-md text-body-md font-semibold text-on-surface truncate">{r.name}</h4>

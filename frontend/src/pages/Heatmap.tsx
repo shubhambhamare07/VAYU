@@ -1,4 +1,4 @@
-import { useState, useRef, MouseEvent } from 'react';
+import { useState, useRef, type MouseEvent } from 'react';
 import DashboardLayout from '../components/DashboardLayout';
 
 type StateName = 'Maharashtra' | 'Gujarat' | 'Odisha' | 'Jharkhand' | 'Madhya Pradesh';

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { api } from '../utils/api';
 import DashboardLayout from '../components/DashboardLayout';
+import { jsPDF } from 'jspdf';
 
 interface Report {
   id: string;
@@ -52,6 +53,64 @@ export default function ReportPreview() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleExportPDF = () => {
+    if (!report) return;
+    const doc = new jsPDF();
+    
+    // Add VAYU title header
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(22);
+    doc.text("VAYU Carbon Intelligence Operating System", 14, 20);
+    
+    doc.setFontSize(16);
+    doc.text("Carbon Intelligence Report", 14, 30);
+    
+    doc.setDrawColor(200, 200, 200);
+    doc.line(14, 35, 196, 35);
+    
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(11);
+    doc.text(`Document Name: ${report.name}`, 14, 45);
+    doc.text(`Document Reference: ${report.docId}`, 14, 52);
+    doc.text(`Status: ${report.status === 'FINAL' ? 'VERIFIED' : report.status === 'REVIEW' ? 'UNDER REVIEW' : 'REVIEW REQUIRED'}`, 14, 59);
+    doc.text(`Generated Date: ${new Date(report.date).toLocaleDateString()}`, 14, 66);
+    doc.text(`Audit Timestamp: ${new Date().toISOString()}`, 14, 73);
+    
+    doc.setFont("helvetica", "bold");
+    doc.text("Organization Details", 14, 85);
+    doc.line(14, 88, 196, 88);
+    doc.setFont("helvetica", "normal");
+    doc.text("Organization Name: Carbon Intelligence Registry India (CIRI)", 14, 95);
+    doc.text("Industry: Primary Metals & Manufacturing", 14, 102);
+    
+    doc.setFont("helvetica", "bold");
+    doc.text("Emissions and Abatement Summary", 14, 115);
+    doc.line(14, 118, 196, 118);
+    doc.setFont("helvetica", "normal");
+    doc.text(`Scope 1 (Direct Emissions): ${report.scope1.toLocaleString()} tCO2e`, 14, 125);
+    doc.text(`Scope 2 (Indirect Emissions): ${report.scope2.toLocaleString()} tCO2e`, 14, 132);
+    doc.text(`Scope 3 (Supply Chain): ${(report.scope1 * 0.15).toFixed(1)} tCO2e (Simulated)`, 14, 139);
+    doc.text(`Carbon Intensity Ratio: ${report.intensity.toFixed(2)} tCO2e / MWh`, 14, 146);
+    
+    doc.setFont("helvetica", "bold");
+    doc.text("Compliance & Verification Status", 14, 158);
+    doc.line(14, 161, 196, 161);
+    doc.setFont("helvetica", "normal");
+    doc.text(`Status: ${report.status === 'FINAL' ? 'VERIFIED' : report.status === 'REVIEW' ? 'UNDER REVIEW' : 'REVIEW REQUIRED'}`, 14, 168);
+    doc.text("Assigned Verifier: Ministry of Environment (MoEFCC)", 14, 175);
+    
+    // Add text contents from report.content
+    doc.setFont("helvetica", "bold");
+    doc.text("Report Text Content", 14, 187);
+    doc.line(14, 190, 196, 190);
+    doc.setFont("helvetica", "normal");
+    
+    const splitText = doc.splitTextToSize(report.content || "", 180);
+    doc.text(splitText, 14, 197);
+    
+    doc.save(`VAYU_Carbon_Report_${report.docId}.pdf`);
   };
 
   if (loading) {
@@ -106,7 +165,10 @@ export default function ReportPreview() {
               </div>
 
               <div className="flex items-center gap-sm flex-shrink-0">
-                <button className="flex items-center gap-xs px-md py-sm border border-outline-variant rounded hover:bg-surface-container transition-colors font-label-md text-label-md text-on-surface cursor-pointer shadow-sm">
+                <button 
+                  onClick={handleExportPDF}
+                  className="flex items-center gap-xs px-md py-sm border border-outline-variant rounded hover:bg-surface-container transition-colors font-label-md text-label-md text-on-surface cursor-pointer shadow-sm"
+                >
                   <span className="material-symbols-outlined text-[16px]">download</span>
                   Export PDF
                 </button>

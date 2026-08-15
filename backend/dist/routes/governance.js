@@ -19,6 +19,32 @@ router.get('/reports', auth_1.authMiddleware, async (req, res) => {
         res.status(500).json({ message: err.message || 'Failed to fetch reports' });
     }
 });
+// POST create new report
+router.post('/reports', auth_1.authMiddleware, async (req, res) => {
+    try {
+        const { name, docId, type, status, content } = req.body;
+        if (!name || !docId || !type) {
+            res.status(400).json({ message: 'Name, docId, and type are required' });
+            return;
+        }
+        const report = await db_1.default.report.create({
+            data: {
+                name,
+                docId,
+                type,
+                status: status || 'DRAFT',
+                content: content || '',
+                scope1: parseFloat((12450.8 + (Math.random() - 0.5) * 500).toFixed(1)),
+                scope2: parseFloat((8920.4 + (Math.random() - 0.5) * 300).toFixed(1)),
+                intensity: parseFloat((0.42 + (Math.random() - 0.5) * 0.05).toFixed(2))
+            }
+        });
+        res.status(201).json(report);
+    }
+    catch (err) {
+        res.status(500).json({ message: err.message || 'Failed to create report' });
+    }
+});
 // GET report by docId or ID
 router.get('/reports/:id', auth_1.authMiddleware, async (req, res) => {
     try {
@@ -45,6 +71,7 @@ router.get('/reports/:id', auth_1.authMiddleware, async (req, res) => {
 router.post('/reports/:id/verify', auth_1.authMiddleware, async (req, res) => {
     try {
         const { id } = req.params;
+        const { status: bodyStatus } = req.body;
         const userId = req.user.id; // Map authenticated user id
         const report = await db_1.default.report.findFirst({
             where: {
@@ -58,23 +85,29 @@ router.post('/reports/:id/verify', auth_1.authMiddleware, async (req, res) => {
             res.status(404).json({ message: 'Compliance report not found' });
             return;
         }
-        // Update status to REVIEW
+        // Update status based on body or default to REVIEW
+        const targetStatus = bodyStatus || 'REVIEW';
         const updated = await db_1.default.report.update({
             where: { id: report.id },
-            data: { status: 'REVIEW' }
+            data: { status: targetStatus }
         });
         // Create a blockchain ledger log for the submission audit event
         const randomHex = Math.floor(Math.random() * 65535).toString(16).toUpperCase();
+        let actionStr = 'submitted';
+        if (targetStatus === 'FINAL')
+            actionStr = 'verified';
+        if (targetStatus === 'DRAFT')
+            actionStr = 'changes requested / rejected';
         await db_1.default.ledgerEntry.create({
             data: {
                 userId,
-                title: `Compliance Audit submitted: ${report.name}`,
+                title: `Compliance Audit ${actionStr}: ${report.name}`,
                 txnId: `TXN-${randomHex}-AUDIT`,
                 category: 'AUDIT',
-                status: 'SUCCESS'
+                status: targetStatus === 'FINAL' ? 'SUCCESS' : targetStatus === 'REVIEW' ? 'INFO' : 'WARNING'
             }
         });
-        res.json({ message: 'Report submitted to verification registry successfully.', report: updated });
+        res.json({ message: 'Report status updated in registry successfully.', report: updated });
     }
     catch (err) {
         res.status(500).json({ message: err.message || 'Failed to verify report' });

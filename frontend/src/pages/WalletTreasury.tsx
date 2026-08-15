@@ -49,6 +49,21 @@ export default function WalletTreasury() {
     }
   };
 
+  const handleExportCSV = () => {
+    if (!data) return;
+    const headers = ['Wallet Name', 'Address', 'Asset', 'Balance', 'Status'];
+    const rows = data.wallets.map(w => [w.name, w.address, w.assetSymbol, w.balance.toString(), w.status]);
+    const csvContent = "data:text/csv;charset=utf-8," 
+      + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `VAYU_Treasury_Report_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   useEffect(() => {
     fetchTreasury();
   }, []);
@@ -98,7 +113,10 @@ export default function WalletTreasury() {
             <p className="font-body-md text-body-md text-on-surface-variant mt-sm">Institutional Portfolio Overview</p>
           </div>
           <div className="flex items-center gap-md">
-            <button className="px-md py-sm rounded bg-surface-container border border-outline-variant hover:bg-surface-container-high transition-colors font-label-md text-label-md text-on-surface uppercase tracking-widest flex items-center gap-sm cursor-pointer shadow-sm">
+            <button 
+              onClick={handleExportCSV}
+              className="px-md py-sm rounded bg-surface-container border border-outline-variant hover:bg-surface-container-high transition-colors font-label-md text-label-md text-on-surface uppercase tracking-widest flex items-center gap-sm cursor-pointer shadow-sm"
+            >
               <span className="material-symbols-outlined text-[18px]">download</span>
               Export Report
             </button>

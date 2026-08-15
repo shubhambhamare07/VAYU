@@ -34,7 +34,7 @@ export default function Marketplace() {
   const [percentSlider, setPercentSlider] = useState(0);
   const [txSuccess, setTxSuccess] = useState<string | null>(null);
   const [txError, setTxError] = useState<string | null>(null);
-  const [selectedInterval, setSelectedInterval] = useState<'1m' | '5m' | '15m' | '1H' | '4H' | '1D'>('1H');
+
 
   const loadMarketData = async () => {
     try {

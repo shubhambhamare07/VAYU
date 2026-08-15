@@ -21,8 +21,8 @@ export default function Settlement() {
 
   const fetchLedger = async () => {
     try {
-      const res = await api.get('/dashboard');
-      setLedger(res.ledger || []);
+      const res = await api.get('/dashboard/ledger');
+      setLedger(res || []);
     } catch (err) {
       console.error('Failed to load ledger records:', err);
     } finally {
@@ -108,7 +108,10 @@ export default function Settlement() {
               type="text"
             />
             <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant">search</span>
-            <button className="absolute right-2 top-1/2 -translate-y-1/2 px-md py-sm bg-primary text-on-primary rounded border border-primary hover:bg-tertiary transition-colors cursor-pointer text-label-md font-label-md">
+            <button 
+              onClick={() => { if (searchQuery.trim()) setTargetHash(searchQuery.trim()); }}
+              className="absolute right-2 top-1/2 -translate-y-1/2 px-md py-sm bg-primary text-on-primary rounded border border-primary hover:bg-tertiary transition-colors cursor-pointer text-label-md font-label-md"
+            >
               Search
             </button>
           </div>

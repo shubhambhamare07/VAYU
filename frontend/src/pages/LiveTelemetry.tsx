@@ -13,6 +13,16 @@ interface SensorNode {
 export default function LiveTelemetry() {
   const [timeRange, setTimeRange] = useState<'1H' | '4H' | '24H'>('1H');
   const [searchFilter, setSearchFilter] = useState('');
+  const [isPaused, setIsPaused] = useState(false);
+
+  // Live Telemetry states
+  const [co2, setCo2] = useState(428.4);
+  const [sox, setSox] = useState(15.2);
+  const [nox, setNox] = useState(24.8);
+  const [temp, setTemp] = useState(1650);
+  const [press, setPress] = useState(2.4);
+  const [variance, setVariance] = useState(12.1);
+  const [history, setHistory] = useState<number[]>([300, 290, 310, 285, 295, 260, 275, 250, 265, 240, 255]);
   
   const initialNodes: SensorNode[] = [
     { id: '1', nodeId: 'SN-01A', location: 'Zone 1 Alpha', status: 'OK', latency: '12ms', signal: '-45dBm' },
@@ -21,8 +31,9 @@ export default function LiveTelemetry() {
     { id: '4', nodeId: 'SN-04D', location: 'Zone 4 Delta', status: 'OFFLINE', latency: '--', signal: '--' }
   ];
 
-  const [nodes, _setNodes] = useState<SensorNode[]>(initialNodes);
+  const [nodes, setNodes] = useState<SensorNode[]>(initialNodes);
 
+  // Search filter
   useEffect(() => {
     const handleGlobalSearch = (e: Event) => {
       const query = (e as CustomEvent).detail;
@@ -33,6 +44,47 @@ export default function LiveTelemetry() {
       window.removeEventListener('global-search', handleGlobalSearch);
     };
   }, []);
+
+  // Simulated live updates
+  useEffect(() => {
+    if (isPaused) return;
+
+    const interval = setInterval(() => {
+      setCo2(c => {
+        const delta = (Math.random() - 0.5) * 8;
+        const newCo2 = Math.min(500, Math.max(350, parseFloat((c + delta).toFixed(1))));
+        setVariance(parseFloat(((newCo2 - 380) / 380 * 100).toFixed(1)));
+        return newCo2;
+      });
+
+      setSox(s => Math.min(30, Math.max(5, parseFloat((s + (Math.random() - 0.5) * 0.8).toFixed(2)))));
+      setNox(n => Math.min(50, Math.max(10, parseFloat((n + (Math.random() - 0.5) * 1.2).toFixed(2)))));
+      setTemp(t => Math.min(1800, Math.max(1500, Math.round(t + (Math.random() - 0.5) * 10))));
+      setPress(p => Math.min(3.5, Math.max(1.5, parseFloat((p + (Math.random() - 0.5) * 0.05).toFixed(2)))));
+
+      // Shift line chart points
+      setHistory(h => {
+        // Map co2 (350-500) to Y-coordinates (approx 100-350, lower Y means higher value in SVG coordinates)
+        const nextVal = Math.round(350 - ((co2 - 350) / 150) * 200);
+        return [...h.slice(1), Math.min(380, Math.max(30, nextVal))];
+      });
+
+      // Fluctuate node latencies
+      setNodes(prev => prev.map(n => {
+        if (n.status === 'OK') {
+          const lat = Math.round(6 + Math.random() * 12);
+          return { ...n, latency: `${lat}ms` };
+        }
+        if (n.status === 'DEGRADED') {
+          const lat = Math.round(120 + Math.random() * 60);
+          return { ...n, latency: `${lat}ms` };
+        }
+        return n;
+      }));
+    }, 2000);
+
+    return () => clearInterval(interval);
+  }, [isPaused, co2]);
 
   const filteredNodes = nodes.filter(n =>
     n.nodeId.toLowerCase().includes(searchFilter) ||
@@ -64,6 +116,33 @@ export default function LiveTelemetry() {
     }
   };
 
+  const handleExportCSV = () => {
+    const headers = ['Metric', 'Current Value', 'Unit', 'Status'];
+    const rows = [
+      ['CO2 Flux', co2.toString(), 'kg/s', 'Normal'],
+      ['SOx Level', sox.toString(), 'ppm', 'Normal'],
+      ['NOx Level', nox.toString(), 'ppm', 'Normal'],
+      ['Boiler Temp', temp.toString(), '°C', 'Normal'],
+      ['Stack Pressure', press.toString(), 'bar', 'Normal'],
+      ['Zone 1 Alpha Sensor', 'OK', 'SN-01A', 'OK'],
+      ['Zone 2 Beta Sensor', 'DEGRADED', 'SN-02B', 'Degraded'],
+      ['Zone 3 Gamma Sensor', 'OK', 'SN-03C', 'OK'],
+      ['Zone 4 Delta Sensor', 'OFFLINE', 'SN-04D', 'Offline'],
+    ];
+    const csvContent = "data:text/csv;charset=utf-8," 
+      + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `VAYU_Telemetry_Report_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  // Construct chart path d-attribute dynamically
+  const chartPath = history.map((val, idx) => `${idx === 0 ? 'M' : 'L'}${idx * 100},${val}`).join(' ');
+
   return (
     <DashboardLayout>
       <div className="flex flex-col w-full h-full min-h-[calc(100vh-64px)] p-lg gap-lg">
@@ -74,11 +153,25 @@ export default function LiveTelemetry() {
             <p className="font-body-md text-body-md text-on-surface-variant mt-xs">Real-time aggregate emissions flux and sensor array health.</p>
           </div>
           <div className="flex items-center gap-sm">
+            <button 
+              onClick={() => setIsPaused(!isPaused)} 
+              className={`px-md py-sm border border-outline-variant rounded bg-surface hover:bg-surface-container-high text-on-surface font-label-md text-label-md uppercase tracking-wider transition-colors flex items-center gap-xs cursor-pointer ${isPaused ? 'border-primary text-primary' : ''}`}
+            >
+              <span className="material-symbols-outlined text-[18px]">
+                {isPaused ? 'play_arrow' : 'pause'}
+              </span>
+              {isPaused ? 'Resume' : 'Pause'}
+            </button>
             <div className="flex items-center gap-xs px-sm py-[4px] bg-surface-container rounded-full border border-outline-variant">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span className="font-label-sm text-label-sm text-on-surface">LIVE SYNC</span>
+              <span className={`w-2 h-2 rounded-full ${isPaused ? 'bg-amber-500' : 'bg-emerald-500 animate-pulse'}`}></span>
+              <span className="font-label-sm text-label-sm text-on-surface">
+                {isPaused ? 'SYNC PAUSED' : 'LIVE SYNC'}
+              </span>
             </div>
-            <button className="px-md py-sm border border-outline-variant rounded bg-surface hover:bg-surface-container-high text-on-surface font-label-md text-label-md uppercase tracking-wider transition-colors flex items-center gap-xs cursor-pointer">
+            <button 
+              onClick={handleExportCSV} 
+              className="px-md py-sm border border-outline-variant rounded bg-surface hover:bg-surface-container-high text-on-surface font-label-md text-label-md uppercase tracking-wider transition-colors flex items-center gap-xs cursor-pointer"
+            >
               <span className="material-symbols-outlined text-[18px]">download</span> Export
             </button>
           </div>
@@ -123,11 +216,11 @@ export default function LiveTelemetry() {
           <div className="flex-1 w-full relative mb-lg">
             {/* Mock Y-axis */}
             <div className="absolute left-0 top-0 bottom-0 w-[40px] flex flex-col justify-between text-right pr-sm font-label-sm text-label-sm text-on-surface-variant z-10 border-r border-outline-variant/30">
-              <span>800</span>
-              <span>600</span>
+              <span>500</span>
+              <span>450</span>
               <span>400</span>
-              <span>200</span>
-              <span>0</span>
+              <span>350</span>
+              <span>300</span>
             </div>
             {/* Mock Grid & Lines */}
             <div className="absolute left-[40px] right-0 top-0 bottom-0 flex flex-col justify-between pointer-events-none">
@@ -145,8 +238,8 @@ export default function LiveTelemetry() {
               <path className="text-secondary-fixed" d="M0,350 L100,340 L200,345 L300,330 L400,335 L500,320 L600,325 L700,310 L800,315 L900,300 L1000,305" fill="none" stroke="currentColor" strokeWidth="2"></path>
               {/* Target Line (Dashed) */}
               <path className="text-outline" d="M0,280 L1000,280" fill="none" stroke="currentColor" strokeDasharray="4,4" strokeWidth="1.5"></path>
-              {/* Current Line */}
-              <path className="text-primary" d="M0,300 L100,290 L200,310 L300,285 L400,295 L500,260 L600,275 L700,250 L800,265 L900,240 L1000,255" fill="none" stroke="currentColor" strokeWidth="2"></path>
+              {/* Current Line (Dynamic) */}
+              <path className="text-primary" d={chartPath} fill="none" stroke="currentColor" strokeWidth="2"></path>
             </svg>
             {/* Mock X-axis */}
             <div className="absolute left-[40px] right-0 -bottom-6 flex justify-between font-label-sm text-label-sm text-on-surface-variant">
@@ -166,7 +259,7 @@ export default function LiveTelemetry() {
             <div className="bg-surface-container-lowest border border-outline-variant rounded p-lg flex flex-col justify-center h-full">
               <div className="font-label-sm text-label-sm text-on-surface-variant uppercase mb-sm tracking-widest">Instantaneous Flux</div>
               <div className="flex items-baseline gap-xs">
-                <span className="font-display-lg text-display-lg text-on-surface tracking-tighter">428.4</span>
+                <span className="font-display-lg text-display-lg text-on-surface tracking-tighter">{co2}</span>
                 <span className="font-body-md text-body-md text-on-surface-variant">kg/s</span>
               </div>
               <div className="flex items-center gap-xs mt-sm text-emerald-600">
@@ -174,14 +267,27 @@ export default function LiveTelemetry() {
                 <span className="font-label-md text-label-md">2.4% vs T-1H</span>
               </div>
             </div>
+            
             <div className="bg-surface-container-lowest border border-outline-variant rounded p-lg flex flex-col justify-center h-full">
               <div className="font-label-sm text-label-sm text-on-surface-variant uppercase mb-sm tracking-widest">Variance to Target</div>
               <div className="flex items-baseline gap-xs">
-                <span className="font-display-lg text-display-lg text-error tracking-tighter">+12.1</span>
+                <span className={`font-display-lg text-display-lg tracking-tighter ${variance >= 0 ? 'text-error' : 'text-emerald-600'}`}>
+                  {variance >= 0 ? `+${variance}` : variance}
+                </span>
                 <span className="font-body-md text-body-md text-on-surface-variant">%</span>
               </div>
               <div className="w-full bg-surface-variant h-1 mt-md rounded-full overflow-hidden">
-                <div className="bg-error h-full" style={{ width: '65%' }}></div>
+                <div className={`h-full ${variance >= 0 ? 'bg-error' : 'bg-emerald-600'}`} style={{ width: `${Math.min(100, Math.max(10, 50 + variance * 3))}%` }}></div>
+              </div>
+            </div>
+
+            <div className="bg-surface-container-lowest border border-outline-variant rounded p-lg flex flex-col justify-center h-full">
+              <div className="font-label-sm text-label-sm text-on-surface-variant uppercase mb-xs tracking-widest">Process Analytics</div>
+              <div className="grid grid-cols-2 gap-sm mt-xs text-[12px] font-mono text-on-surface-variant">
+                <div>SOx: <span className="text-primary font-semibold font-mono">{sox} ppm</span></div>
+                <div>NOx: <span className="text-primary font-semibold font-mono">{nox} ppm</span></div>
+                <div>Temp: <span className="text-primary font-semibold font-mono">{temp} °C</span></div>
+                <div>Press: <span className="text-primary font-semibold font-mono">{press} bar</span></div>
               </div>
             </div>
           </div>

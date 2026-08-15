@@ -13,6 +13,10 @@ async function main() {
   await prisma.wallet.deleteMany();
   await prisma.multiSigTx.deleteMany();
   await prisma.copilotMessage.deleteMany();
+  await prisma.report.deleteMany();
+  await prisma.milestone.deleteMany();
+  await prisma.notification.deleteMany();
+  await prisma.apiKey.deleteMany();
   await prisma.user.deleteMany();
 
   console.log('Seeding VAYU Database...');

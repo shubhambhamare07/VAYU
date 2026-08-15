@@ -16,6 +16,10 @@ async function main() {
     await db_1.default.wallet.deleteMany();
     await db_1.default.multiSigTx.deleteMany();
     await db_1.default.copilotMessage.deleteMany();
+    await db_1.default.report.deleteMany();
+    await db_1.default.milestone.deleteMany();
+    await db_1.default.notification.deleteMany();
+    await db_1.default.apiKey.deleteMany();
     await db_1.default.user.deleteMany();
     console.log('Seeding VAYU Database...');
     // 1. Create default administrator

@@ -40,6 +40,10 @@ app.use('/api/settings', settings_1.default);
 app.get('/health', (req, res) => {
     res.json({ status: 'ok', time: new Date().toISOString() });
 });
-app.listen(PORT, () => {
-    console.log(`VAYU Backend Server running at http://localhost:${PORT}`);
-});
+// Start listener only if not in a serverless Vercel environment
+if (process.env.NODE_ENV !== 'production' || !process.env.VERCEL) {
+    app.listen(PORT, () => {
+        console.log(`VAYU Backend Server running at http://localhost:${PORT}`);
+    });
+}
+exports.default = app;
